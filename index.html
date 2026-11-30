@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dexify: Dexterous Hand–Object Retargeting Made Easy with a Differentiable World Model</title>
+<link rel="stylesheet" href="static/site.css?v=12">
+</head>
+<body>
+
+<header class="hero">
+  <h1 class="title">Dexify</h1>
+  <p class="subtitle">Dexterous Hand–Object Retargeting Made Easy with a Differentiable World Model</p>
+  <div class="authors">
+    <div class="arow"><span>Tenghui Wang<sup>1,2</sup></span><span>Kaiwen Song<sup>3,2</sup></span><span>Kerui Ren<sup>1,2</sup></span><span>Xijie Yang<sup>4,2</sup></span><span>Xinzhe Wang<sup>1,2</sup></span></div>
+    <div class="arow"><span>Xingyu Miao<sup>2</sup></span><span>Yuanbo Xiangli<sup>1</sup></span><span>Tao Lu<sup>2,†</sup></span><span>Mulin Yu<sup>2,†</sup></span><span>Feng Gao<sup>1</sup></span></div>
+  </div>
+  <div class="affils">
+    <span><sup>1</sup>Shanghai Jiao Tong University</span><span><sup>2</sup>Shanghai Artificial Intelligence Laboratory</span>
+    <span><sup>3</sup>University of Science and Technology of China</span><span><sup>4</sup>Zhejiang University</span>
+  </div>
+  <div class="corr"><sup>†</sup>Corresponding authors</div>
+  <div class="buttons">
+    <a class="btn disabled" title="coming soon">Paper</a>
+    <a class="btn disabled" title="coming soon">arXiv</a>
+    <a class="btn disabled" title="coming soon">Code</a>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#video">Video</a>
+  <a href="#data">Data</a>
+  <a href="#method">Method</a>
+  <a href="#qualitative">Qualitative results</a>
+  <a href="#results">Quantitative results</a>
+  <a href="#imitation">Downstream use</a>
+  <a href="#real">Real robot</a>
+  <a href="#bibtex">BibTeX</a>
+</nav>
+
+<main>
+
+<section id="video" class="first">
+  <p class="tldr"><b>TL;DR:</b> One policy, trained through a differentiable world model, converts human hand–object recordings
+  into physically feasible robot-hand trajectories in simulation, for one hand or two and for objects it has never seen.</p>
+  <video class="player" src="static/video/supp_draft13.mp4" poster="static/web/poster.jpg?v=d13" controls preload="none" playsinline></video>
+  <p class="abstract">
+  Data for dexterous robot hands is scarce. Human hand–object interactions are a promising source: they are easy to
+  collect at scale from egocentric video. But existing methods for converting them into robot data either ignore physics
+  or are inefficient, requiring per-clip optimization or costly model-free reinforcement learning.
+  We present <b>Dexify</b>, one policy that turns recorded human hand–object interactions into physically feasible
+  robot-hand trajectories in simulation, making them a more practical source of dexterous-hand data.
+  The policy is trained by backpropagating through a differentiable world model.
+  Both networks see the object through its geometry relative to the hand (the world model through the hand–object
+  contact geometry, the policy through object inputs relative to each hand). One mirrored
+  module serves both hands, letting single-hand clips train the same weights that bimanual clips use.
+  We train it on 37 h of references with 3,406 objects, 84% of them reconstructed from egocentric video.
+  In about 15 hours on one GPU, it converts 69.4% of its training clips and 51.0% of zero-shot clips with unseen
+  objects into robot trajectories.
+  It outperforms a recent open-source state-of-the-art tracker with less than half of its training compute
+  (15 vs 34 GPU-hours), making dexterous-hand data generation easier to scale.
+  </p>
+</section>
+
+<section id="data">
+  <h2>Public Datasets and Egocentric Video, Trained Together</h2>
+  <div class="tabs" data-group="data">
+    <button class="tab active" data-i="0">Data sources</button>
+    <button class="tab" data-i="1">From egocentric video</button>
+  </div>
+  <div class="stage" data-group="data">
+    <div class="pane active">
+      <img class="chart" src="static/web/d_data2.png?v=d12" alt="Two data sources">
+    </div>
+    <div class="pane">
+      <video class="loop" data-src="static/web/ego.mp4?v=d12" poster="static/web/ego.jpg?v=d12" muted loop playsinline></video>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <h2>One Policy, Trained Through a Differentiable World Model</h2>
+  <div class="tabs" data-group="method">
+    <button class="tab active" data-i="0">Overview</button>
+    <button class="tab" data-i="1">World model: sees the contact geometry</button>
+    <button class="tab" data-i="2">Policy: one module for both hands</button>
+    <button class="tab" data-i="3">Policy update: through the world model</button>
+  </div>
+  <div class="stage" data-group="method">
+    <div class="pane active">
+      <img class="chart" src="static/web/method1.png?v=d12d" alt="Method step 1">
+      <p class="cap">The policy tracks the references in simulation and learns through a world model fitted to the simulator.</p>
+    </div>
+    <div class="pane">
+      <img class="chart" src="static/web/method2.png?v=d12d" alt="Method step 2">
+      <p class="cap">The world model sees where the fingers are relative to the object's surface, for any object.</p>
+    </div>
+    <div class="pane">
+      <img class="chart" src="static/web/method3.png?v=d12d" alt="Method step 3">
+      <p class="cap">Mirrored inputs let one network serve both hands.</p>
+    </div>
+    <div class="pane">
+      <img class="chart" src="static/web/method4.png?v=d12d" alt="Method step 4">
+      <p class="cap">The gradient of the return flows back through the frozen world model into the policy.</p>
+    </div>
+  </div>
+</section>
+
+<section id="qualitative">
+  <h2>Dexterous Skills Across Thousands of Clips</h2>
+  <div class="tabs" data-group="qual">
+    <button class="tab active" data-i="0">Handing over</button>
+    <button class="tab" data-i="1">Turning over</button>
+    <button class="tab" data-i="2">Two hands together</button>
+    <button class="tab" data-i="3">Using tools</button>
+    <button class="tab" data-i="4">Gallery: XHAND</button>
+    <button class="tab" data-i="5">Gallery: Sharpa Wave</button>
+  </div>
+  <div class="stage" data-group="qual">
+    <div class="pane active"><video class="loop" data-src="static/web/skill_handover.mp4?v=d12" poster="static/web/skill_handover.jpg?v=d12" muted loop playsinline></video></div>
+    <div class="pane"><video class="loop" data-src="static/web/skill_flip.mp4?v=d12" poster="static/web/skill_flip.jpg?v=d12" muted loop playsinline></video></div>
+    <div class="pane"><video class="loop" data-src="static/web/skill_bimanual.mp4?v=d12" poster="static/web/skill_bimanual.jpg?v=d12" muted loop playsinline></video></div>
+    <div class="pane"><video class="loop" data-src="static/web/skill_tools.mp4?v=d12" poster="static/web/skill_tools.jpg?v=d12" muted loop playsinline></video></div>
+    <div class="pane"><video class="loop" data-src="static/web/wall_xhand.mp4?v=d12" poster="static/web/wall_xhand.jpg?v=d12" muted loop playsinline></video>
+      <p class="cap">A sample of tracked clips from every dataset, training and zero-shot.</p>
+    </div>
+    <div class="pane"><video class="loop" data-src="static/web/wall_sharpa.mp4?v=d12" poster="static/web/wall_sharpa.jpg?v=d12" muted loop playsinline></video>
+      <p class="cap">A sample of tracked clips from every dataset, training and zero-shot.</p>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <h2>Quantitative Results</h2>
+  <div class="tabs" data-group="results">
+    <button class="tab active" data-i="0">Main results</button>
+    <button class="tab" data-i="1">Compute</button>
+    <button class="tab" data-i="2">Data</button>
+    <button class="tab" data-i="3">Second hand</button>
+  </div>
+  <div class="stage" data-group="results">
+    <div class="pane active">
+      <img class="chart" src="static/web/r1_main.png?v=d12" alt="Main results">
+      <p class="cap">Dexify converts more than twice as many clips as FDR.</p>
+    </div>
+    <div class="pane">
+      <img class="chart" src="static/web/r2_compute.png?v=a1" alt="Compute">
+      <p class="cap">…with less than half of FDR's training compute.</p>
+    </div>
+    <div class="pane">
+      <img class="chart" src="static/web/r3_data.png?v=d12" alt="Data">
+      <p class="cap">More data, and egocentric data, generalize better.</p>
+    </div>
+    <div class="pane">
+      <img class="chart" src="static/web/r4_hand.png?v=d12" alt="Second hand">
+      <p class="cap">With stronger fingers, real torque limits cost almost nothing.</p>
+    </div>
+  </div>
+</section>
+
+<section id="imitation">
+  <h2>The Converted Data Trains Better Robot Policies</h2>
+  <img class="chart" src="static/web/r5_bc.png?v=d12" alt="Imitation learning">
+  <p class="cap">Imitation learning on the same amount of demonstrations from each tracker.</p>
+</section>
+
+<section id="real">
+  <h2>Replayed on a Real Robot Hand</h2>
+  <video class="auto" data-src="static/web/real.mp4?v=d12" poster="static/web/real.jpg?v=d12" muted loop playsinline></video>
+</section>
+
+<section id="bibtex">
+  <h2>BibTeX</h2>
+  <div class="bib-wrap">
+  <button class="copy" id="copyBib">Copy</button>
+  <pre class="bibtex" id="bib">@article{wang2026dexify,
+  title   = {Dexify: Dexterous Hand--Object Retargeting Made Easy with a Differentiable World Model},
+  author  = {Wang, Tenghui and Song, Kaiwen and Ren, Kerui and Yang, Xijie and Wang, Xinzhe and
+             Miao, Xingyu and Xiangli, Yuanbo and Lu, Tao and Yu, Mulin and Gao, Feng},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+</main>
+
+<script>
+// play videos only while visible (lazy: the source is set the first time a video comes into view)
+const vis = new Map();
+function load(v) { if (!v.src && v.dataset.src) { v.src = v.dataset.src; } }
+function inActivePane(v) { const p = v.closest('.pane'); return !p || p.classList.contains('active'); }
+const io = new IntersectionObserver(es => es.forEach(e => {
+  const v = e.target; vis.set(v, e.isIntersecting);
+  if (e.isIntersecting && inActivePane(v)) { load(v); if (!(v.classList.contains('once') && v.ended)) v.play().catch(() => {}); }
+  else if (!e.isIntersecting) v.pause();
+}), { threshold: 0.25 });
+document.querySelectorAll('video[data-src]').forEach(v => io.observe(v));
+
+// BibTeX: copy (clipboard API on https; a hidden textarea otherwise, e.g. the page served over plain http on a LAN)
+document.getElementById('copyBib').addEventListener('click', async e => {
+  const b = e.currentTarget, txt = document.getElementById('bib').innerText;
+  try { await navigator.clipboard.writeText(txt); }
+  catch (_) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+});
+
+// sidebar: mark the section in view
+// (the last section whose top has passed 40% of the screen; at the bottom of the page the last one, which is too short to reach that line)
+const tocLinks = [...document.querySelectorAll('.toc a')];
+const secs = [...document.querySelectorAll('section[id]')];
+function markToc(id) { tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id)); }
+let tocLock = null;  // the clicked item stays marked until the user scrolls by hand
+function onScroll() {
+  if (tocLock) { markToc(tocLock); return; }
+  const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+  let cur = secs[0];
+  for (const sec of secs) if (sec.getBoundingClientRect().top <= window.innerHeight * 0.4) cur = sec;
+  markToc(atEnd ? secs[secs.length - 1].id : cur.id);
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', onScroll);
+onScroll();
+tocLinks.forEach(a => a.addEventListener('click', () => { tocLock = a.getAttribute('href').slice(1); markToc(tocLock); }));
+['wheel', 'touchmove', 'keydown'].forEach(ev => window.addEventListener(ev, () => { tocLock = null; }, { passive: true }));
+
+// tabs: show one pane, restart its video
+function show(group, i) {
+  document.querySelectorAll(`.tabs[data-group="${group}"] .tab`).forEach((t, k) => t.classList.toggle('active', k === i));
+  document.querySelectorAll(`.stage[data-group="${group}"] .pane`).forEach((p, k) => {
+    const v = p.querySelector('video');
+    p.classList.toggle('active', k === i);
+    if (!v) return;
+    if (k === i) { load(v); v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+  });
+}
+document.querySelectorAll('.tabs').forEach(tb => tb.querySelectorAll('.tab').forEach(t =>
+  t.addEventListener('click', () => show(tb.dataset.group, +t.dataset.i))));
+</script>
+</body>
+</html>
