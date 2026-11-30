@@ -1,8 +1,8 @@
 # Dexify: Dexterous Hand–Object Retargeting Made Easy with a Differentiable World Model
 
-[Project homepage](https://sanbens.github.io/dexify/) · **Code coming soon**
+[Project homepage](https://sanbens.github.io/dexify/)
 
-Dexify turns recordings of human hands interacting with objects into robot-hand trajectories in simulation. A single policy handles both one-handed and two-handed interactions.
+Dexify turns recorded human hand–object interactions into physically feasible robot-hand trajectories in simulation.
 
 [![Six examples of simulated robot hands manipulating different objects with Dexify.](static/web/poster.jpg)](https://sanbens.github.io/dexify/#video)
 
