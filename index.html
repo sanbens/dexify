@@ -27,17 +27,6 @@
   </div>
 </header>
 
-<nav class="toc" aria-label="Sections">
-  <a href="#video">Video</a>
-  <a href="#data">Data</a>
-  <a href="#method">Method</a>
-  <a href="#qualitative">Qualitative results</a>
-  <a href="#results">Quantitative results</a>
-  <a href="#imitation">Downstream use</a>
-  <a href="#real">Real robot</a>
-  <a href="#bibtex">BibTeX</a>
-</nav>
-
 <main>
 
 <section id="video" class="first">
@@ -203,25 +192,6 @@ document.getElementById('copyBib').addEventListener('click', async e => {
   catch (_) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
   b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500);
 });
-
-// sidebar: mark the section in view
-// (the last section whose top has passed 40% of the screen; at the bottom of the page the last one, which is too short to reach that line)
-const tocLinks = [...document.querySelectorAll('.toc a')];
-const secs = [...document.querySelectorAll('section[id]')];
-function markToc(id) { tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id)); }
-let tocLock = null;  // the clicked item stays marked until the user scrolls by hand
-function onScroll() {
-  if (tocLock) { markToc(tocLock); return; }
-  const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-  let cur = secs[0];
-  for (const sec of secs) if (sec.getBoundingClientRect().top <= window.innerHeight * 0.4) cur = sec;
-  markToc(atEnd ? secs[secs.length - 1].id : cur.id);
-}
-window.addEventListener('scroll', onScroll, { passive: true });
-window.addEventListener('resize', onScroll);
-onScroll();
-tocLinks.forEach(a => a.addEventListener('click', () => { tocLock = a.getAttribute('href').slice(1); markToc(tocLock); }));
-['wheel', 'touchmove', 'keydown'].forEach(ev => window.addEventListener(ev, () => { tocLock = null; }, { passive: true }));
 
 // tabs: show one pane, restart its video
 function show(group, i) {

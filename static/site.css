@@ -95,20 +95,6 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* 11-24: sidebar navigation, fixed at the left on wide screens only (it would cover the content otherwise) */
-.toc { display: none; }
-@media (min-width: 1460px) {
-  .toc {
-    display: flex; flex-direction: column; gap: 2px; position: fixed; left: 28px; top: 50%; transform: translateY(-50%);
-    width: 170px; z-index: 10;
-  }
-  .toc a {
-    color: var(--muted); text-decoration: none; font-size: 14.5px; padding: 5px 0 5px 14px;
-    border-left: 2px solid var(--line); transition: color .2s, border-color .2s;
-  }
-  .toc a:hover { color: var(--ink); }
-  .toc a.active { color: var(--ink); font-weight: 700; border-left-color: var(--green); }
-}
 section[id] { scroll-margin-top: 16px; }
 
 /* 11-24: BibTeX copy button, top right of the block */
