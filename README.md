@@ -2,13 +2,13 @@
 
 [Project homepage](https://sanbens.github.io/dexify/)
 
-Dexify turns recorded human hand–object interactions into physically feasible robot-hand trajectories in simulation.
+Dexify converts human hand–object interactions into physically feasible robot-hand trajectories with a differentiable world model.
 
-[![Six examples of simulated robot hands manipulating different objects with Dexify.](static/web/poster.jpg)](https://sanbens.github.io/dexify/#video)
+![Dexify retargets recorded human hand–object interactions to robot hands.](static/web/paper-teaser.png)
 
 ## Acknowledgements
 
-We thank the authors of the following projects for inspiring the Dexify implementation:
+Dexify builds on the following projects. We thank their authors for sharing their work.
 
 - [Holiday-Robot/FlashDexRetarget](https://github.com/Holiday-Robot/FlashDexRetarget)
 - [zita-ch/supermimic_vibed](https://github.com/zita-ch/supermimic_vibed)
