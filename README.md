@@ -6,6 +6,23 @@ Dexify converts human hand–object interactions into physically feasible robot-
 
 ![Dexify retargets recorded human hand–object interactions to robot hands.](static/web/paper-teaser.png)
 
+## Citation
+
+If you use Dexify in your research, please cite our paper:
+
+```bibtex
+@misc{wang2026dexify,
+  title   = {Dexify: Dexterous Hand--Object Retargeting Made Easy with a Differentiable World Model},
+  author  = {Wang, Tenghui and Song, Kaiwen and Ren, Kerui and Yang, Xijie and Wang, Xinzhe and
+             Miao, Xingyu and Xiangli, Yuanbo and Lu, Tao and Yu, Mulin and Gao, Feng},
+  year    = {2026},
+  eprint  = {2611.41056},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url     = {https://arxiv.org/abs/2611.41056}
+}
+```
+
 ## Acknowledgements
 
 Dexify builds on the following projects. We thank their authors for sharing their work.
