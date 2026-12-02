@@ -1,6 +1,6 @@
 # Dexify: Dexterous Hand–Object Retargeting Made Easy with a Differentiable World Model
 
-[Project homepage](https://sanbens.github.io/dexify/) · [Dataset](https://huggingface.co/datasets/sanbens/Dexify)
+[![Dexify project website](static/project-badge.svg)](https://sanbens.github.io/dexify/) [![Paper on arXiv: 2611.41056](static/arxiv-badge.svg)](https://arxiv.org/abs/2611.41056) [![Dexify dataset on Hugging Face](static/dataset-badge.svg)](https://huggingface.co/datasets/sanbens/Dexify)
 
 Dexify converts human hand–object interactions into physically feasible robot-hand trajectories with a differentiable world model.
 
