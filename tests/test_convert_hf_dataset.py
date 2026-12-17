@@ -13,7 +13,7 @@ import numpy as np
 import torch
 import trimesh
 
-from dexify.algo import DynaBPTTTrainer
+from dexify.algo import DynaBPTTTrainer, load_checkpoint
 from dexify.config import load_config
 from dexify.core.kinematics import HandKinematics
 from dexify.core.rotations import mat_to_quat, so3_exp
@@ -38,12 +38,12 @@ def _load_converter_module():
     return mod
 
 
-def _build_synthetic_hf_release(hf_dir: Path) -> None:
+def _build_synthetic_hf_release(hf_dir: Path, hand_name: str, assets: Path | None = None) -> None:
     """Create a minimal synthetic directory matching Hugging Face `sanbens/Dexify` layout."""
-    spec = load_hand_spec("xhand")
-    robot_dir = hf_dir / "xhand" / "robot" / "xhand"
+    spec = load_hand_spec(hand_name)
+    robot_dir = spec.asset_dir(assets) if assets else hf_dir / hand_name / "robot" / hand_name
     for side in ("right", "left"):
-        _write_synthetic_hand_xml(spec, side, robot_dir / f"xhand_{side}_env.xml")
+        _write_synthetic_hand_xml(spec, side, robot_dir / f"{hand_name}_{side}_env.xml")
 
     # Package an object archive objects/TACO.tar.gz with <obj_id>/object.xml & meshes/{visual,convex_0}.obj
     obj_id = "taco_mug_01"
@@ -72,13 +72,13 @@ def _build_synthetic_hf_release(hf_dir: Path) -> None:
             tf.add(obj_p, arcname=obj_id)
 
     # Build kinematics from the robot XMLs to produce valid reference poses
-    tmp_assets = hf_dir / "_kin_tmp"
+    tmp_assets = assets or hf_dir / "_kin_tmp"
     for side in ("right", "left"):
         _write_synthetic_hand_xml(spec, side, spec.xml_path(side, tmp_assets))
     kins = {s: HandKinematics(spec, side=s, device="cpu", data_dir=tmp_assets) for s in ("right", "left")}
 
-    data_h5_path = hf_dir / "xhand" / "data" / "TACO.h5"
-    ref_h5_path = hf_dir / "xhand" / "reference" / "TACO.h5"
+    data_h5_path = hf_dir / hand_name / "data" / "TACO.h5"
+    ref_h5_path = hf_dir / hand_name / "reference" / "TACO.h5"
     data_h5_path.parent.mkdir(parents=True, exist_ok=True)
     ref_h5_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -170,16 +170,35 @@ def _prebuild_sphere_sdf_chunk(obj_dir: Path) -> None:
 
 class TestConvertHFDataset(unittest.TestCase):
     def test_hf_hdf5_convert_to_motion_and_train(self) -> None:
+        self._check_convert_and_train("xhand")
+
+    def test_wuji2_hdf5_convert_to_motion_and_train(self) -> None:
+        self._check_convert_and_train("wuji2")
+
+    def test_wuji2_requires_retargeted_qpos(self) -> None:
+        conv = _load_converter_module()
+        with tempfile.TemporaryDirectory() as td:
+            hf = Path(td) / "hf"
+            _build_synthetic_hf_release(hf, "wuji2")
+            with h5py.File(hf / "wuji2/data/TACO.h5", "r+") as data:
+                side = data["clip_bi/right"]
+                q = side["qpos"][:, :18]
+                del side["qpos"]
+                side.create_dataset("qpos", data=q)
+            with self.assertRaisesRegex(ValueError, "wuji2 requires qpos"):
+                conv.convert_hf_dataset(hf, Path(td) / "data", hand_name="wuji2")
+
+    def _check_convert_and_train(self, hand_name: str) -> None:
         conv = _load_converter_module()
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             hf_dir = root / "hf_release"
             out_dir = root / "dexify_data"
-            _build_synthetic_hf_release(hf_dir)
-
-            motion_pt = conv.convert_hf_dataset(hf_dir=hf_dir, out_dir=out_dir, hand_name="xhand", datasets=["TACO"])
+            # Cover both packaged robot XMLs and locally generated assets.
+            _build_synthetic_hf_release(hf_dir, hand_name, assets=out_dir if hand_name == "wuji2" else None)
+            spec = load_hand_spec(hand_name)
+            motion_pt = conv.convert_hf_dataset(hf_dir=hf_dir, out_dir=out_dir, hand_name=hand_name, datasets=["TACO"])
             self.assertTrue(motion_pt.is_file())
-            spec = load_hand_spec("xhand")
             self.assertTrue(spec.xml_path("right", out_dir).exists())
             self.assertTrue(spec.xml_path("left", out_dir).exists())
             obj_dir = out_dir / "objects" / "TACO" / "taco_mug_01"
@@ -195,7 +214,7 @@ class TestConvertHFDataset(unittest.TestCase):
 
             # Verify full DexMDP + DynaBPTTTrainer + evaluate_policy works directly on converted motion.pt
             cfg = load_config(
-                "configs/train/dexify_v1_xhand.yaml",
+                f"configs/train/dexify_v1_{hand_name}.yaml",
                 overrides=[
                     "sim.num_envs=4",
                     "algo.compile=false",
@@ -246,7 +265,9 @@ class TestConvertHFDataset(unittest.TestCase):
 
             trainer = DynaBPTTTrainer(cfg, env, motion, mdp, wm, pi, critic, log_dir=root / "logs")
             trainer.train(iterations=2)
-            self.assertTrue((root / "logs" / "ckpt_000002.pt").is_file())
+            restored_cfg, ckpt = load_checkpoint(root / "logs" / "ckpt_000002.pt")
+            self.assertEqual(load_hand_spec(restored_cfg.hand), spec)
+            pi.load_state_dict(ckpt["pi"])
 
             eval_env = _MockSimBackend(3, motion, mdp)
             res = evaluate_policy(

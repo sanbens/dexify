@@ -1,0 +1,123 @@
+name: wuji2
+asset_subdir: wuji2_single
+palm_body: 5
+palm_site_right: right_palm
+tip_sites_right:
+  - track_hand_right_thumb_tip
+  - track_hand_right_index_tip
+  - track_hand_right_middle_tip
+  - track_hand_right_ring_tip
+  - track_hand_right_pinky_tip
+
+joint_names_right:
+  - R_forearm_pos_x_joint
+  - R_forearm_pos_y_joint
+  - R_forearm_pos_z_joint
+  - R_forearm_rot_z_joint
+  - R_forearm_rot_x_joint
+  - R_forearm_rot_y_joint
+  - right_thumb_cmc_flex
+  - right_thumb_cmc_abd
+  - right_thumb_mcp
+  - right_thumb_ip
+  - right_index_finger_mcp_flex
+  - right_index_finger_mcp_abd
+  - right_index_finger_pip
+  - right_index_finger_dip
+  - right_middle_finger_mcp_flex
+  - right_middle_finger_mcp_abd
+  - right_middle_finger_pip
+  - right_middle_finger_dip
+  - right_ring_finger_mcp_flex
+  - right_ring_finger_mcp_abd
+  - right_ring_finger_pip
+  - right_ring_finger_dip
+  - right_pinky_mcp_flex
+  - right_pinky_mcp_abd
+  - right_pinky_pip
+  - right_pinky_dip
+
+tracked_bodies_right:
+  - right_thumb_proximal
+  - right_thumb_proximal_abd
+  - right_thumb_middle
+  - right_thumb_distal
+  - right_index_finger_proximal
+  - right_index_finger_proximal_abd
+  - right_index_finger_middle
+  - right_index_finger_distal
+  - right_middle_finger_proximal
+  - right_middle_finger_proximal_abd
+  - right_middle_finger_middle
+  - right_middle_finger_distal
+  - right_ring_finger_proximal
+  - right_ring_finger_proximal_abd
+  - right_ring_finger_middle
+  - right_ring_finger_distal
+  - right_pinky_proximal
+  - right_pinky_proximal_abd
+  - right_pinky_middle
+  - right_pinky_distal
+
+finger_joints:
+  - [6, 7, 8, 9]
+  - [10, 11, 12, 13]
+  - [14, 15, 16, 17]
+  - [18, 19, 20, 21]
+  - [22, 23, 24, 25]
+
+distal_bodies: [9, 13, 17, 21, 25]
+mirror_q_flip: [1, 3, 4]
+horiz_slides: [0, 1]
+mimic: {}
+
+finger_effort_real:
+  - 0.6
+  - 0.6
+  - 0.3
+  - 0.3
+  - 2.0
+  - 0.2
+  - 0.3
+  - 0.3
+  - 2.0
+  - 0.2
+  - 0.3
+  - 0.3
+  - 2.0
+  - 0.2
+  - 0.3
+  - 0.3
+  - 2.0
+  - 0.2
+  - 0.3
+  - 0.3
+
+default_finger_pos:
+  - 0.15
+  - 0.0
+  - 0.25
+  - 0.15
+  - 0.2
+  - 0.0
+  - 0.35
+  - 0.25
+  - 0.2
+  - 0.0
+  - 0.35
+  - 0.25
+  - 0.2
+  - 0.0
+  - 0.35
+  - 0.25
+  - 0.2
+  - 0.0
+  - 0.35
+  - 0.25
+
+residual_scale_wrist: [0.1, 0.1, 0.1, 1.0, 1.0, 1.0]
+lpf_cutoff_wrist_hz: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0]
+
+robot_levels:
+  l1: [thumb_proximal, index_finger_proximal, middle_finger_proximal, ring_finger_proximal, pinky_proximal]
+  l2: [thumb_distal, index_finger_distal, middle_finger_distal, ring_finger_distal, pinky_distal]

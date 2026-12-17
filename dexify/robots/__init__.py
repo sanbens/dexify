@@ -1,4 +1,4 @@
-"""Robot hand specifications (HandSpec) unifying XHAND, Sharpa, Inspire, and future hands."""
+"""Robot hand specifications (HandSpec) unifying XHAND, Sharpa, Inspire, and WUJI2."""
 
 from .spec import HandSpec, load_hand_spec
 

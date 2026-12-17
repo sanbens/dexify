@@ -146,7 +146,7 @@ class HandSpec:
 
 
 def load_hand_spec(spec_or_name: str | Path | HandSpec) -> HandSpec:
-    """Load a HandSpec from a built-in name ('xhand'|'sharpa'|'inspire') or YAML path."""
+    """Load a HandSpec from a built-in name ('xhand'|'sharpa'|'inspire'|'wuji2') or YAML path."""
     if isinstance(spec_or_name, HandSpec):
         return spec_or_name
     s = str(spec_or_name)

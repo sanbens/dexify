@@ -9,7 +9,7 @@ Dexify converts human hand–object interactions into physically feasible robot-
 ## Overview
 
 - **Differentiable Contact World Model & Dyna-BPTT (`dexify/algo/dyna_bptt.py`, `dexify/models/`)**: learns a contact-aware rigid-body + hand dynamics model over compact object SDF features and trains a PointNet-conditioned policy via imagined backpropagation through time (BPTT) with real + imagined GAE critic targets.
-- **Data-Driven Multi-Hand Support (`configs/hands/`)**: supports **XHAND** (18 DoF), **Sharpa Wave** (28 DoF), and **Inspire** (18 DoF with mimic coupling) under a single unified codebase via `HandSpec` YAML files, including virtual left-hand mirroring for shared bimanual policies.
+- **Data-Driven Multi-Hand Support (`configs/hands/`)**: supports **XHAND** (18 DoF), **Sharpa Wave** (28 DoF), **Inspire** (18 DoF with mimic coupling), and **[WUJI Hand 2.2](#wuji-hand-22)** (26 DoF) under a single unified codebase via `HandSpec` YAML files, including virtual left-hand mirroring for shared bimanual policies.
 - **Self-Contained Checkpoints & Typed Configs (`dexify/config.py`)**: every run is configured via strongly-typed YAML dataclasses and saved verbatim inside each checkpoint so evaluation reproduces training settings without manual flags.
 - **Pluggable Dual Simulation Backends (`dexify/sim/`)**: core training, MDP, models, and evaluation have zero simulator imports and communicate through the `SimBackend` protocol. Ships with both **Isaac Lab 3 + Newton / MuJoCo-Warp** (`--backend isaaclab`) and **UniLab + MuJoCo-Warp** (`--backend unilab`, pure MJCF with no IsaacLab/USD dependency), plus custom backends via `REGISTRY["sim"]`.
 
@@ -18,7 +18,7 @@ Dexify converts human hand–object interactions into physically feasible robot-
 ```text
 dexify/
 ├── configs/
-│   ├── hands/              # HandSpec YAMLs (xhand, sharpa, inspire)
+│   ├── hands/              # HandSpec YAMLs (xhand, sharpa, inspire, wuji2)
 │   └── train/              # Paper training recipes (dexify_v1_*.yaml)
 ├── dexify/
 │   ├── algo/               # Dyna-BPTT trainer, EMA, checkpoint I/O
@@ -90,6 +90,62 @@ $DEXIFY_DATA_DIR/
 - **UniLab backend (`--backend unilab`)** runs directly on the pure-MJCF robot and object assets produced by `convert_hf_dataset.py` with no USD conversion needed.
 - **Isaac Lab backend (`--backend isaaclab`)** additionally expects USD hand assets under `$DEXIFY_DATA_DIR/<hand>_single/<hand>_env_usd/` (convertible from `<hand>_{right,left}_env.xml` via Isaac Lab's MJCF converter) and supports `data.use_obj_assets=false` for standalone `motion.pt` runs.
 - Object signed-distance grids (`.sdf_cache/` / `.sdf_pack/`) and FPS surface keypoints (`.kp_cache/`) are computed and cached automatically on first load.
+
+### WUJI Hand 2.2
+
+Each hand has six floating wrist coordinates and 20 finger joints. Use the
+[pinned WUJI description](https://github.com/wuji-technology/wuji-description/tree/829c9aa27cb12c3a49d5b8d63c9869dd8f656702/hand2/hand2_2/body)
+to build both hands. The builder copies referenced meshes and the upstream license
+into the output directory. Keep the generated files together when moving them.
+
+```bash
+export DEXIFY_DATA_DIR="$PWD/data"
+git clone https://github.com/wuji-technology/wuji-description.git ../wuji-description
+git -C ../wuji-description checkout 829c9aa27cb12c3a49d5b8d63c9869dd8f656702
+body=../wuji-description/hand2/hand2_2/body
+
+# UniLab and CPU kinematics
+python scripts/build_wuji2_assets.py --wuji2-root "$body" --out-dir "$DEXIFY_DATA_DIR/wuji2_single"
+python -m unittest discover -s tests -p 'test_wuji2_port.py'
+```
+
+For the default Isaac Lab backend, add `--usd` to generate the MJCFs and
+`wuji2_env_usd/<stem>/<stem>.usda` for both sides. The script checks the
+`Physics=mujoco` variant, joint names, fingertip colliders and excluded body
+pairs. The [standalone MJCF importer](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/import_new_asset.html)
+pins its own MuJoCo and USD dependencies. Use a separate conversion environment.
+
+```bash
+python3.12 -m venv ../wuji2-convert
+../wuji2-convert/bin/python -m pip install scipy isaacsim-asset-isolated==6.2.0.0
+../wuji2-convert/bin/python scripts/build_wuji2_assets.py \
+    --wuji2-root "$body" --out-dir "$DEXIFY_DATA_DIR/wuji2_single" --usd
+```
+
+Supply a WUJI2 `motion.pt` or a manifest at `data/manifests/wuji2_train.json`.
+For locally retargeted HDF5 data, use `--hand wuji2` with `scripts/convert_hf_dataset.py`.
+It reads `wuji2/data/<Dataset>.h5`, optional aligned `wuji2/reference/<Dataset>.h5`,
+the shared objects and either `wuji2/robot/wuji2/` or the generated assets above.
+Each active side needs `(T, 26)` joint positions in `HandSpec.joint_names(side)` order.
+The wrist uses X, Y, Z translations followed by rotations around Z, X and negative Y.
+The public XHAND trajectories require retargeting before this conversion.
+
+The Isaac Lab backend also needs matching object assets. With the default
+`data.use_obj_assets=true`, provide `object_union/assets.pt` and
+`object_union/object_body_assets.usda` next to each source `motion.pt`, or set
+the source's `assets` directory in the manifest. A standalone `motion.pt` with
+`data.use_obj_assets=false` still needs `object_union/object_body.usda`.
+The hand builder and HDF5 converter do not generate these object files.
+
+```bash
+# Isaac Lab with the default manifest and object assets
+python scripts/train.py --config configs/train/dexify_v1_wuji2.yaml
+# UniLab with a converted motion file
+python scripts/train.py --config configs/train/dexify_v1_wuji2.yaml --backend unilab \
+    --override data.manifest="$DEXIFY_DATA_DIR/hf_wuji2/motion.pt"
+# Evaluate with the backend and hand saved in the checkpoint
+python scripts/eval.py --ckpt logs/dexify_v1_wuji2/last.pt --policy ema
+```
 
 ## Training
 

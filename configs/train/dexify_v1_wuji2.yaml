@@ -1,0 +1,98 @@
+hand: configs/hands/wuji2.yaml
+log_dir: logs/dexify_v1_wuji2
+
+data:
+  manifest: data/manifests/wuji2_train.json
+  objects: all
+  hands: both
+  bi_env_frac: 0.5
+  single_alloc: sqrt
+  bi_alloc: sqrt
+  min_envs_per_object: 16
+  src_share:
+    "bi:rk": 0.5
+    "single:ZY": 0.12
+  sdf_margin: 0.1
+  lazy_sdf_objects: 4000
+  resample_every: 1000
+  use_obj_assets: true
+
+sim:
+  backend: mjwarp
+  num_envs: 4096
+  condim: 3
+  cone: elliptic
+  impratio: 10.0
+  solver_iterations: 100
+  ls_iterations: 50
+  njmax: 800
+  disk_static: true
+  wrist:
+    gravcomp: 1.0
+    bw_hz: 5.0
+    zeta: 1.0
+    effort: 100.0
+    torque: 12.0
+    limit: [3.0, 20.0, 6.0, 50.0]
+  finger:
+    effort: "real*4"  # Simulation only. Use real for the nominal MJCF limits.
+    lpf_hz: 8.0
+    dyn: ""
+    dr_scale: 0.0
+
+obs:
+  hist: 10
+  goal_frames: 10
+  hand_flag: true
+  mirror: true
+  mirror_kc: true
+  gravity_fix: true
+  inv_heading: true
+  idle_mask_critic: true
+  noise_collect: 1.0
+  noise_imag: 1.0
+
+models:
+  policy:
+    type: pnet
+    share_hands: true
+    pnet_ckpt: true
+  world_model:
+    type: contact_mlp
+    hidden: [2048, 2048, 2048]
+    obj_repr: geo
+    obj_dim: 16
+    obj_enc_once: true
+    geom: true
+    links: true
+    scene: sdfd
+    no_assist: true
+  critic:
+    hidden: [256, 128]
+    trim: true
+    scene: disk
+
+rewards:
+  obj_pcd: 1.0
+  pcd_topk: 3
+  squared_err: true
+  obj_rot: 2.0
+  obj_vel: 1.0
+  wrist_vel: 1.0
+  action_rate: -0.1
+  wrist_rate: -10.0
+  action_jerk: -3.0
+
+algo:
+  iterations: 40000
+  utd: 0.6
+  horizon: 24
+  wm_window: 8
+  wm_batches: 16
+  wm_batch_size: 2048
+  pi_batch_size: 4096
+  critic_real: 2048
+  lr: 2.0e-4
+  ema: 0.9995
+  amp: bf16
+  compile: true

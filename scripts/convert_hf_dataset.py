@@ -34,6 +34,7 @@ HF_HAND_MAP = {
     "xhand": "xhand",
     "sharpa": "sharpa_wave",
     "inspire": "inspire",
+    "wuji2": "wuji2",
 }
 
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
@@ -79,7 +80,13 @@ def prepare_robot_assets(hf_dir: Path, hf_hand: str, spec: HandSpec, out_dir: Pa
     """Copy/link robot MJCFs & meshes from HF `<hf_hand>/robot/<name>/` into `<out_dir>/<asset_subdir>/`."""
     robot_root = hf_dir / hf_hand / "robot"
     if not robot_root.is_dir():
-        raise FileNotFoundError(f"Robot directory not found in HF dataset: {robot_root}")
+        # Locally retargeted releases may use assets already built in the output tree.
+        if all(
+            spec.xml_path(side, out_dir).is_file() and spec.env_xml_path(side, out_dir).is_file()
+            for side in ("right", "left")
+        ):
+            return spec.asset_dir(out_dir)
+        raise FileNotFoundError(f"Provide {robot_root} or generate hand XMLs under {spec.asset_dir(out_dir)}")
     cand = robot_root / spec.name
     if not cand.is_dir():
         subdirs = sorted(p for p in robot_root.iterdir() if p.is_dir())
@@ -213,7 +220,9 @@ def convert_hf_dataset(
     data_dir_h5 = hf_dir / hf_hand / "data"
     ref_dir_h5 = hf_dir / hf_hand / "reference"
     if not data_dir_h5.is_dir():
-        raise FileNotFoundError(f"HF data folder not found: {data_dir_h5}")
+        raise FileNotFoundError(
+            f"HF data folder not found: {data_dir_h5}. Provide trajectories already retargeted to {spec.name}."
+        )
 
     out_dir.mkdir(parents=True, exist_ok=True)
     prepare_robot_assets(hf_dir, hf_hand, spec, out_dir)
@@ -307,6 +316,12 @@ def convert_hf_dataset(
                         if side in g_dat:
                             active[si] = True
                             q = torch.from_numpy(np.asarray(g_dat[side]["qpos"][()], dtype=np.float32))
+                            if q.shape != (T, spec.num_joints):
+                                raise ValueError(
+                                    f"{ds_name}/{clip_id}/{side}: {spec.name} requires qpos shaped "
+                                    f"({T}, {spec.num_joints}), got {tuple(q.shape)}. "
+                                    "Retarget the trajectories to the selected hand before conversion."
+                                )
                             qd = _finite_diff(q, dt)
                             side_q[side] = q
                             side_qd[side] = qd
@@ -418,7 +433,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Convert Hugging Face sanbens/Dexify HDF5 dataset to Dexify motion.pt")
     ap.add_argument("--hf-dir", required=True, type=Path, help="Local path to downloaded sanbens/Dexify dataset")
     ap.add_argument("--out-dir", required=True, type=Path, help="Output DEXIFY_DATA_DIR directory")
-    ap.add_argument("--hand", default="xhand", choices=("xhand", "sharpa", "inspire"), help="Target hand spec")
+    ap.add_argument("--hand", default="xhand", choices=tuple(HF_HAND_MAP), help="Hand used for the input qpos")
     ap.add_argument(
         "--datasets",
         default=None,

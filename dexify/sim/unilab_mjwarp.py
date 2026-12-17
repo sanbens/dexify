@@ -131,7 +131,7 @@ def _extract_hand_xml(
     side: str,
     sim_cfg: SimConfig,
     data_dir: Path | None,
-) -> tuple[ET.Element, list[dict[str, str]], list[dict[str, str]], list[str]]:
+) -> tuple[ET.Element, list[dict[str, str]], list[dict[str, str]], list[str], list[tuple[str, str]]]:
     """Parse a HandSpec's env MJCF and apply configured wrist/finger physics directly."""
     xml_path = hand.env_xml_path(side, data_dir).resolve()
     tree = ET.parse(xml_path)
@@ -251,7 +251,15 @@ def _extract_hand_xml(
         att.setdefault("name", jn)
         actuators.append(att)
 
-    return hand_root, meshes, actuators, body_names
+    # Keep only pairs internal to the imported subtree. The source scene can
+    # also contain other robots or props that are absent from the new scene.
+    names = set(body_names)
+    excludes = set()
+    for pair in root.findall("contact/exclude"):
+        a, b = pair.attrib["body1"], pair.attrib["body2"]
+        if a in names and b in names:
+            excludes.add((min(a, b), max(a, b)))
+    return hand_root, meshes, actuators, body_names, sorted(excludes)
 
 
 @contextmanager
@@ -344,10 +352,16 @@ def _build_unilab_scene(
     worldbody = ET.SubElement(root, "worldbody")
     actuator = ET.SubElement(root, "actuator")
 
+    contact = None
     hand_body_lists: list[str] = []
     seen_meshes: set[str] = set()
     for side in hands:
-        h_root, h_meshes, h_acts, h_bodies = _extract_hand_xml(hand, side, sim_cfg, data_dir)
+        h_root, h_meshes, h_acts, h_bodies, excludes = _extract_hand_xml(hand, side, sim_cfg, data_dir)
+        if excludes:
+            if contact is None:
+                contact = ET.SubElement(root, "contact")
+            for a, b in excludes:
+                ET.SubElement(contact, "exclude", body1=a, body2=b)
         hand_body_lists.extend(h_bodies)
         for m_att in h_meshes:
             mn = m_att["name"]

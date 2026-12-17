@@ -26,6 +26,7 @@ class TestConfigAndCore(unittest.TestCase):
             "configs/train/dexify_v1_xhand.yaml",
             "configs/train/dexify_v1_sharpa.yaml",
             "configs/train/dexify_v1_inspire.yaml",
+            "configs/train/dexify_v1_wuji2.yaml",
         ):
             cfg = load_config(cfg_path, overrides=["algo.lr=1e-4", "sim.num_envs=512"])
             self.assertAlmostEqual(cfg.algo.lr, 1e-4)
@@ -102,7 +103,7 @@ class TestConfigAndCore(unittest.TestCase):
 
 class TestHandSpecsAndKinematics(unittest.TestCase):
     def test_all_builtin_hand_specs_load(self) -> None:
-        expected_joints = {"xhand": 18, "sharpa": 28, "inspire": 18}
+        expected_joints = {"xhand": 18, "sharpa": 28, "inspire": 18, "wuji2": 26}
         for name, nj in expected_joints.items():
             spec = load_hand_spec(name)
             self.assertEqual(spec.name, name)
@@ -213,7 +214,7 @@ class TestHandSpecsAndKinematics(unittest.TestCase):
     def test_synthetic_fk_and_mirror_symmetry_all_hands(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             data_dir = Path(td) / "data"
-            for hand_name in ("xhand", "sharpa", "inspire"):
+            for hand_name in ("xhand", "sharpa", "inspire", "wuji2"):
                 spec = load_hand_spec(hand_name)
                 for side in ("right", "left"):
                     _write_synthetic_hand_xml(spec, side, spec.xml_path(side, data_dir))
