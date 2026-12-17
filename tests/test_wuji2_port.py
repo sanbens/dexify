@@ -1,4 +1,4 @@
-"""WUJI Hand 2.2 asset and backend checks. See the README for asset generation."""
+"""WUJI Hand 2.2 asset and backend checks. See docs/wuji2.md for asset generation."""
 
 from __future__ import annotations
 

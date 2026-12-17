@@ -405,7 +405,7 @@ def build_hand_usd(env_xml: Path) -> Path:
         from isaacsim.asset.importer.mjcf import MJCFImporter, MJCFImporterConfig
         from pxr import Usd, UsdPhysics
     except ImportError as exc:
-        raise RuntimeError("For --usd, install isaacsim-asset-isolated in a conversion environment (see README).") from exc
+        raise RuntimeError("For --usd, install isaacsim-asset-isolated in a conversion environment (see docs/wuji2.md).") from exc
 
     env_xml = env_xml.resolve()
     usd_root = env_xml.parent / "wuji2_env_usd"
